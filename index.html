@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>五華街82號4樓｜互動式 3D 室內空間建模檢視器</title>
+  <style>
+    :root {
+      --bg: #0f131a;
+      --panel: rgba(20, 25, 35, 0.84);
+      --border: rgba(255, 255, 255, 0.12);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.16);
+      --warm: #f59e0b;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Noto Sans TC", "Microsoft JhengHei", -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+    #canvas-wrap {
+      position: fixed; inset: 0;
+    }
+    canvas { display: block; width: 100%; height: 100%; }
+
+    /* Top Header */
+    .topbar {
+      position: fixed; top: 14px; left: 14px; right: 14px;
+      display: flex; justify-content: space-between; align-items: flex-start;
+      pointer-events: none; z-index: 20; gap: 12px; flex-wrap: wrap;
+    }
+    .card {
+      pointer-events: auto;
+      background: var(--panel);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 16px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    }
+    .brand h1 {
+      font-size: 16px; font-weight: 700; letter-spacing: 0.4px;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .brand p {
+      font-size: 12px; color: var(--muted); margin-top: 3px;
+    }
+    .unit-tabs {
+      display: flex; gap: 6px; margin-top: 10px;
+    }
+    .tab-btn {
+      flex: 1;
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,0.04);
+      color: var(--text);
+      padding: 7px 12px;
+      border-radius: 9px;
+      font-size: 12.5px; font-weight: 600;
+      cursor: pointer; transition: all 0.2s;
+      white-space: nowrap;
+    }
+    .tab-btn:hover { background: rgba(255,255,255,0.1); }
+    .tab-btn.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: #7dd3fc;
+    }
+
+    /* Right Controls */
+    .controls {
+      position: fixed; top: 14px; right: 14px; width: 252px;
+      max-height: calc(100vh - 28px); overflow-y: auto;
+      z-index: 25;
+    }
+    .sec-title {
+      font-size: 11px; font-weight: 700; color: var(--muted);
+      text-transform: uppercase; letter-spacing: 0.8px;
+      margin: 12px 0 7px;
+    }
+    .sec-title:first-child { margin-top: 0; }
+    .cam-list {
+      display: flex; flex-direction: column; gap: 5px;
+    }
+    .cam-btn {
+      width: 100%; text-align: left;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 7px 10px; border-radius: 8px;
+      font-size: 12.5px; cursor: pointer;
+      transition: all 0.18s;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .cam-btn:hover { background: rgba(255,255,255,0.11); border-color: rgba(255,255,255,0.25); }
+    .cam-btn.active { background: var(--accent-soft); border-color: var(--accent); color: #bae6fd; }
+
+    .toggle-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+    }
+    .toggle-btn {
+      background: rgba(255,255,255,0.04);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 7px 8px; border-radius: 8px;
+      font-size: 12px; cursor: pointer; transition: all 0.18s;
+      text-align: center;
+    }
+    .toggle-btn:hover { background: rgba(255,255,255,0.1); color: var(--text); }
+    .toggle-btn.on {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: #e0f2fe; font-weight: 600;
+    }
+
+    .dl-row {
+      display: flex; gap: 6px; margin-top: 4px;
+    }
+    .dl-btn {
+      flex: 1; text-align: center; text-decoration: none;
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      color: #7dd3fc; font-size: 12px; font-weight: 600;
+      padding: 7px 6px; border-radius: 8px; transition: all 0.18s;
+    }
+    .dl-btn:hover { background: rgba(56, 189, 248, 0.28); color: #fff; }
+
+    /* Bottom Photo Strip & Hints */
+    .bottom-bar {
+      position: fixed; bottom: 14px; left: 14px;
+      display: flex; flex-direction: column; gap: 8px;
+      z-index: 20; max-width: calc(100vw - 290px);
+    }
+    .photo-strip {
+      display: flex; gap: 8px; overflow-x: auto; padding: 8px 10px;
+      max-width: 100%;
+    }
+    .photo-strip.hidden { display: none; }
+    .photo-thumb {
+      width: 92px; height: 64px; object-fit: cover;
+      border-radius: 7px; border: 1px solid var(--border);
+      cursor: pointer; transition: transform 0.18s, border-color 0.18s;
+      flex-shrink: 0;
+    }
+    .photo-thumb:hover { transform: scale(1.06); border-color: var(--accent); }
+    .hint-pill {
+      font-size: 11.5px; color: var(--muted);
+      padding: 6px 12px; width: fit-content;
+    }
+
+    /* 3D Annotations */
+    #labels-layer {
+      position: fixed; inset: 0; pointer-events: none; z-index: 10; overflow: hidden;
+    }
+    .pin {
+      position: absolute; transform: translate(-50%, -100%);
+      background: rgba(15, 23, 42, 0.86);
+      border: 1px solid rgba(56, 189, 248, 0.55);
+      color: #f8fafc;
+      padding: 4px 9px; border-radius: 8px;
+      font-size: 11.5px; font-weight: 600;
+      white-space: nowrap;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.45);
+      pointer-events: auto; cursor: default;
+      transition: opacity 0.15s;
+    }
+    .pin::after {
+      content: ""; position: absolute; left: 50%; bottom: -5px;
+      transform: translateX(-50%);
+      border-left: 5px solid transparent;
+      border-right: 5px solid transparent;
+      border-top: 5px solid rgba(56, 189, 248, 0.7);
+    }
+    .pin .sub {
+      display: block; font-size: 10px; font-weight: 400; color: #cbd5e1;
+      margin-top: 1px;
+    }
+
+    /* Lightbox */
+    #lightbox {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.85);
+      display: none; align-items: center; justify-content: center;
+      z-index: 100; cursor: zoom-out; padding: 24px;
+    }
+    #lightbox.open { display: flex; }
+    #lightbox img {
+      max-width: 92vw; max-height: 88vh; border-radius: 10px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.7);
+    }
+    #loading-msg {
+      position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+      background: var(--bg); color: var(--text); z-index: 50; font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+  <div id="loading-msg">正在載入 3D 空間引擎與模型資料...</div>
+  <div id="canvas-wrap"></div>
+  <div id="labels-layer"></div>
+
+  <!-- Left Top Brand & Unit Switcher -->
+  <div class="topbar">
+    <div class="card brand">
+      <h1>🏠 五華街82號4樓｜3D 空間模型</h1>
+      <p id="unit-subtitle">載入中...</p>
+      <div class="unit-tabs">
+        <button class="tab-btn active" data-unit="unit_a_studio">獨立套房 A（2020）</button>
+        <button class="tab-btn" data-unit="unit_b_apartment">一廳二房戶型 B（2022）</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right Control Panel -->
+  <aside class="card controls">
+    <div class="sec-title">預設視角（對照實景）</div>
+    <div class="cam-list" id="cam-list"></div>
+
+    <div class="sec-title">圖層與顯示模式</div>
+    <div class="toggle-grid">
+      <button class="toggle-btn" id="btn-ceiling">天花板：關</button>
+      <button class="toggle-btn" id="btn-xray">透視牆：關</button>
+      <button class="toggle-btn on" id="btn-labels">空間標註：開</button>
+      <button class="toggle-btn on" id="btn-grid">比例格線：開</button>
+      <button class="toggle-btn on" id="btn-light">照明：日間</button>
+      <button class="toggle-btn on" id="btn-photos">實景照片：開</button>
+    </div>
+
+    <div class="sec-title">下載標準 3D 模型檔</div>
+    <div class="dl-row">
+      <a class="dl-btn" id="dl-glb" download>⬇ 下載 .GLB</a>
+      <a class="dl-btn" id="dl-obj" download>⬇ 下載 .OBJ</a>
+    </div>
+  </aside>
+
+  <!-- Bottom Photo Strip & Hints -->
+  <div class="bottom-bar">
+    <div class="card photo-strip" id="photo-strip"></div>
+    <div class="card hint-pill">
+      🖱️ 左鍵拖曳旋轉 ｜ 右鍵拖曳平移 ｜ 滾輪縮放 ｜ 格線每格 = 0.60m（對應現場拋光磚）
+    </div>
+  </div>
+
+  <!-- Photo Lightbox -->
+  <div id="lightbox"><img id="lightbox-img" src="" alt="實景照片" /></div>
+
+  <!-- Inline Scene Data -->
+  <script src="./scene_data.js"></script>
+
+  <!-- Three.js Module -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+
+  <script type="module">
+    import * as THREE from "three";
+    import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+
+    const DATA = window.WUHUA_3D_DATA;
+    const PHOTO_MAP = {
+      unit_a_studio: [
+        "./photos/IMG20201101164416.jpg",
+        "./photos/133898.jpg",
+        "./photos/133896.jpg",
+        "./photos/133897.jpg",
+        "./photos/IMG20201101164626.jpg"
+      ],
+      unit_b_apartment: [
+        "./photos/544084.jpg",
+        "./photos/544085.jpg",
+        "./photos/544086.jpg",
+        "./photos/544087.jpg",
+        "./photos/544088.jpg"
+      ]
+    };
+
+    // Renderer
+    const wrap = document.getElementById("canvas-wrap");
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+    wrap.appendChild(renderer.domElement);
+
+    // Scene & Camera
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x111722);
+
+    const camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.05, 100);
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.07;
+    controls.maxPolarAngle = Math.PI * 0.495;
+    controls.minDistance = 0.8;
+    controls.maxDistance = 24;
+
+    // Lights
+    const hemiLight = new THREE.HemisphereLight(0xf6f9ff, 0x3b4252, 0.85);
+    scene.add(hemiLight);
+
+    const dirLight = new THREE.DirectionalLight(0xfffaf0, 1.35);
+    dirLight.position.set(8, 13, 9);
+    dirLight.castShadow = true;
+    dirLight.shadow.mapSize.set(2048, 2048);
+    dirLight.shadow.camera.near = 1;
+    dirLight.shadow.camera.far = 35;
+    dirLight.shadow.camera.left = -10;
+    dirLight.shadow.camera.right = 10;
+    dirLight.shadow.camera.top = 10;
+    dirLight.shadow.camera.bottom = -10;
+    dirLight.shadow.bias = -0.0005;
+    scene.add(dirLight);
+
+    const fillLight = new THREE.DirectionalLight(0xdbeafe, 0.45);
+    fillLight.position.set(-7, 6, -6);
+    scene.add(fillLight);
+
+    const warmIndoorLight = new THREE.PointLight(0xffdfb0, 0.0, 14, 1.4);
+    warmIndoorLight.position.set(2.5, 2.35, 2.5);
+    scene.add(warmIndoorLight);
+
+    // Reference Grid (0.60m spacing matching 60x60cm tiles)
+    const gridHelper = new THREE.GridHelper(18, 30, 0x38bdf8, 0x263245);
+    gridHelper.position.set(2.4, -0.065, 2.4);
+    gridHelper.material.opacity = 0.45;
+    gridHelper.material.transparent = true;
+    scene.add(gridHelper);
+
+    // State
+    let currentUnitId = "unit_a_studio";
+    let showCeiling = false;
+    let xrayWall = false;
+    let showLabels = true;
+    let showGrid = true;
+    let isDayLight = true;
+    let unitGroup = new THREE.Group();
+    scene.add(unitGroup);
+
+    const wallMeshes = [];
+    const ceilingMeshes = [];
+    let activeAnnotations = [];
+
+    // Smooth camera transition
+    let camAnim = null;
+    function flyTo(pos, target) {
+      camAnim = {
+        startPos: camera.position.clone(),
+        endPos: new THREE.Vector3(...pos),
+        startTarget: controls.target.clone(),
+        endTarget: new THREE.Vector3(...target),
+        t: 0
+      };
+    }
+
+    // Build Three.js Materials
+    const matCache = {};
+    function getMaterial(matKey, isWall = false) {
+      const cacheKey = matKey + (isWall && xrayWall ? "_xray" : "");
+      if (matCache[cacheKey]) return matCache[cacheKey];
+      const def = DATA.materials[matKey];
+      const m = new THREE.MeshStandardMaterial({
+        color: new THREE.Color(def.color[0], def.color[1], def.color[2]),
+        roughness: def.roughness,
+        metalness: def.metalness,
+        transparent: def.opacity < 0.99 || (isWall && xrayWall),
+        opacity: isWall && xrayWall ? 0.28 : def.opacity,
+        emissive: new THREE.Color(def.emissive[0], def.emissive[1], def.emissive[2]),
+        emissiveIntensity: def.emissive[0] > 0 ? 1.2 : 0.0,
+        side: THREE.DoubleSide
+      });
+      if (isWall && xrayWall) m.depthWrite = false;
+      matCache[cacheKey] = m;
+      return m;
+    }
+
+    function applyWallXray() {
+      for (const mesh of wallMeshes) {
+        mesh.material = getMaterial(mesh.userData.matKey, true);
+      }
+    }
+
+    function applyCeilingVisibility() {
+      for (const mesh of ceilingMeshes) {
+        mesh.visible = showCeiling;
+      }
+    }
+
+    function buildUnit(unitId) {
+      currentUnitId = unitId;
+      const unit = DATA.units[unitId];
+
+      // Clear previous meshes
+      scene.remove(unitGroup);
+      unitGroup = new THREE.Group();
+      scene.add(unitGroup);
+      wallMeshes.length = 0;
+      ceilingMeshes.length = 0;
+
+      for (const item of unit.items) {
+        let geom;
+        if (item.type === "box") {
+          geom = new THREE.BoxGeometry(item.size[0], item.size[1], item.size[2]);
+        } else {
+          geom = new THREE.CylinderGeometry(
+            item.radius, item.radius, item.height, item.segments || 18
+          );
+        }
+        const isWall = item.layer === "wall";
+        const mat = getMaterial(item.mat, isWall);
+        const mesh = new THREE.Mesh(geom, mat);
+        mesh.name = item.name;
+        mesh.userData = { layer: item.layer, matKey: item.mat };
+        mesh.position.set(item.pos[0], item.pos[1], item.pos[2]);
+        if (item.ry) mesh.rotation.y = item.ry;
+
+        const isGlass = DATA.materials[item.mat].opacity < 0.95;
+        mesh.castShadow = !isGlass && item.layer !== "ceiling";
+        mesh.receiveShadow = true;
+
+        if (isWall) wallMeshes.push(mesh);
+        if (item.layer === "ceiling") {
+          ceilingMeshes.push(mesh);
+          mesh.visible = showCeiling;
+        }
+        unitGroup.add(mesh);
+      }
+
+      // Update UI
+      document.getElementById("unit-subtitle").textContent = unit.subtitle;
+      document.querySelectorAll(".tab-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.unit === unitId);
+      });
+
+      // Downloads
+      document.getElementById("dl-glb").href = `./${unitId}.glb`;
+      document.getElementById("dl-obj").href = `./${unitId}.obj`;
+
+      // Cameras
+      const camList = document.getElementById("cam-list");
+      camList.innerHTML = "";
+      unit.cameras.forEach((c, idx) => {
+        const b = document.createElement("button");
+        b.className = "cam-btn" + (idx === 0 ? " active" : "");
+        b.innerHTML = `<span>${c.name}</span><span style="opacity:.45">→</span>`;
+        b.onclick = () => {
+          document.querySelectorAll(".cam-btn").forEach(x => x.classList.remove("active"));
+          b.classList.add("active");
+          // 自動在室內實景視角打開天花板，鳥瞰/俯視關閉天花板
+          const isOverview = c.name.includes("鳥瞰") || c.name.includes("俯視");
+          showCeiling = !isOverview;
+          updateCeilingBtn();
+          applyCeilingVisibility();
+          flyTo(c.pos, c.target);
+        };
+        camList.appendChild(b);
+      });
+
+      // Reset to default overview
+      showCeiling = false;
+      updateCeilingBtn();
+      applyCeilingVisibility();
+      const firstCam = unit.cameras[0];
+      camera.position.set(...firstCam.pos);
+      controls.target.set(...firstCam.target);
+      controls.update();
+
+      // Adjust indoor warm light center
+      warmIndoorLight.position.set(
+        unitId === "unit_a_studio" ? 1.8 : 3.5,
+        2.35,
+        unitId === "unit_a_studio" ? 1.9 : 3.0
+      );
+
+      // Build 3D Annotations
+      const labelsLayer = document.getElementById("labels-layer");
+      labelsLayer.innerHTML = "";
+      activeAnnotations = unit.annotations.map(a => {
+        const el = document.createElement("div");
+        el.className = "pin";
+        el.innerHTML = `${a.label}<span class="sub">${a.detail}</span>`;
+        labelsLayer.appendChild(el);
+        return { vec: new THREE.Vector3(...a.pos), el };
+      });
+
+      // Photo strip
+      const strip = document.getElementById("photo-strip");
+      strip.innerHTML = "";
+      (PHOTO_MAP[unitId] || []).forEach(src => {
+        const img = document.createElement("img");
+        img.src = src;
+        img.className = "photo-thumb";
+        img.title = "點擊放大實景照片";
+        img.onclick = () => {
+          document.getElementById("lightbox-img").src = src;
+          document.getElementById("lightbox").classList.add("open");
+        };
+        strip.appendChild(img);
+      });
+    }
+
+    function updateCeilingBtn() {
+      const btn = document.getElementById("btn-ceiling");
+      btn.textContent = showCeiling ? "天花板：開" : "天花板：關";
+      btn.classList.toggle("on", showCeiling);
+    }
+
+    // UI Events
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.onclick = () => buildUnit(btn.dataset.unit);
+    });
+
+    document.getElementById("btn-ceiling").onclick = () => {
+      showCeiling = !showCeiling;
+      updateCeilingBtn();
+      applyCeilingVisibility();
+    };
+
+    document.getElementById("btn-xray").onclick = (e) => {
+      xrayWall = !xrayWall;
+      e.target.textContent = xrayWall ? "透視牆：開" : "透視牆：關";
+      e.target.classList.toggle("on", xrayWall);
+      applyWallXray();
+    };
+
+    document.getElementById("btn-labels").onclick = (e) => {
+      showLabels = !showLabels;
+      e.target.textContent = showLabels ? "空間標註：開" : "空間標註：關";
+      e.target.classList.toggle("on", showLabels);
+      document.getElementById("labels-layer").style.display = showLabels ? "block" : "none";
+    };
+
+    document.getElementById("btn-grid").onclick = (e) => {
+      showGrid = !showGrid;
+      e.target.textContent = showGrid ? "比例格線：開" : "比例格線：關";
+      e.target.classList.toggle("on", showGrid);
+      gridHelper.visible = showGrid;
+    };
+
+    document.getElementById("btn-light").onclick = (e) => {
+      isDayLight = !isDayLight;
+      e.target.textContent = isDayLight ? "照明：日間" : "照明：夜間暖光";
+      e.target.classList.toggle("on", isDayLight);
+      if (isDayLight) {
+        scene.background.setHex(0x111722);
+        hemiLight.intensity = 0.85;
+        dirLight.intensity = 1.35;
+        warmIndoorLight.intensity = 0.0;
+      } else {
+        scene.background.setHex(0x090c12);
+        hemiLight.intensity = 0.25;
+        dirLight.intensity = 0.25;
+        warmIndoorLight.intensity = 2.8;
+      }
+    };
+
+    document.getElementById("btn-photos").onclick = (e) => {
+      const strip = document.getElementById("photo-strip");
+      const hidden = strip.classList.toggle("hidden");
+      e.target.textContent = hidden ? "實景照片：關" : "實景照片：開";
+      e.target.classList.toggle("on", !hidden);
+    };
+
+    document.getElementById("lightbox").onclick = () => {
+      document.getElementById("lightbox").classList.remove("open");
+    };
+
+    window.addEventListener("resize", () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // Init
+    buildUnit("unit_a_studio");
+    document.getElementById("loading-msg").style.display = "none";
+
+    // Render Loop
+    const proj = new THREE.Vector3();
+    function animate() {
+      requestAnimationFrame(animate);
+
+      if (camAnim) {
+        camAnim.t = Math.min(1, camAnim.t + 0.045);
+        const ease = 1 - Math.pow(1 - camAnim.t, 3);
+        camera.position.lerpVectors(camAnim.startPos, camAnim.endPos, ease);
+        controls.target.lerpVectors(camAnim.startTarget, camAnim.endTarget, ease);
+        if (camAnim.t >= 1) camAnim = null;
+      }
+
+      controls.update();
+      renderer.render(scene, camera);
+
+      if (showLabels) {
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        for (const a of activeAnnotations) {
+          proj.copy(a.vec).project(camera);
+          const visible = proj.z < 1 && proj.x > -1.05 && proj.x < 1.05 && proj.y > -1.05 && proj.y < 1.05;
+          if (visible) {
+            a.el.style.display = "block";
+            a.el.style.left = ((proj.x * 0.5 + 0.5) * w) + "px";
+            a.el.style.top = ((-proj.y * 0.5 + 0.5) * h) + "px";
+          } else {
+            a.el.style.display = "none";
+          }
+        }
+      }
+    }
+    animate();
+  </script>
+</body>
+</html>
