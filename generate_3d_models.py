@@ -520,42 +520,44 @@ def build_unit_a_studio() -> SceneBuilder:
     T = 0.12  # 牆厚
 
     # 座標系：主室 x in [0, 3.60], z in [0, 3.80]
-    # 衛浴位於西側 x in [-1.75, 0.0], z in [1.75, 3.80]
+    # 衛浴位於東側（右邊），北牆與流理台／爐具切齊：x in [3.60, 5.35], z in [0.0, 2.05]
 
     # ---------- 1. 地板 ----------
     s.add_box("main_floor", 0.0, -0.06, 0.0, 3.60, 0.06, 3.80, "floor_tile_white", layer="floor")
-    s.add_box("bath_floor", -1.75, -0.06, 1.75, 1.75, 0.06, 2.05, "floor_tile_dark", layer="floor")
-    # 磁磚縫視覺格線由前端補充，外推窗台底板
+    s.add_box("bath_floor", 3.60, -0.06, 0.0, 1.75, 0.06, 2.05, "floor_tile_dark", layer="floor")
+    # 外推窗台底板
     s.add_box("window_balcony_slab", -0.55, 0.90, 0.25, 0.55, 0.08, 1.65, "floor_balcony", layer="floor")
 
     # ---------- 2. 牆體 ----------
-    # 北牆 (z = 0, 床頭與流理台背牆)
-    s.add_box("wall_north", -T, 0.0, -T, 3.60 + 2 * T, H, T, "wall_white", layer="wall")
-    # 東牆 (x = 3.60, 廚房側橫紋木牆 + 剩餘白牆)
-    s.add_box("wall_east_wood", 3.60, 0.0, 0.0, T, H, 1.15, "wall_wood_h", layer="wall")
-    s.add_box("wall_east_white", 3.60, 0.0, 1.15, T, H, 2.65, "wall_white", layer="wall")
+    # 北牆 (z = 0, 主室床頭與流理台背牆，延伸至東側衛浴北牆並留衛浴高窗 x: 3.90~4.65, y: 1.55~2.28)
+    s.add_box("wall_north", -T, 0.0, -T, 3.60 + T, H, T, "wall_white", layer="wall")
+    s.add_box("bath_wall_n_left", 3.60, 0.0, -T, 0.30, H, T, "wall_tile_gray", layer="wall")
+    s.add_box("bath_wall_n_win_b", 3.90, 0.0, -T, 0.75, 1.55, T, "wall_tile_gray", layer="wall")
+    s.add_box("bath_wall_n_win_t", 3.90, 2.28, -T, 0.75, H - 2.28, T, "wall_tile_gray", layer="wall")
+    s.add_box("bath_wall_n_right", 4.65, 0.0, -T, 0.70 + T, H, T, "wall_tile_gray", layer="wall")
+
+    # 東牆／主室與衛浴隔間牆 (x = 3.60)：
+    #   z: 0.0~0.75 為流理台右側橫紋木牆
+    #   z: 0.75~1.55 為衛浴拉門洞（高 2.05m，緊鄰流理台前方）
+    #   z: 1.55~3.80 為白牆（掛 HERAN 冷氣）
+    s.add_box("wall_east_wood", 3.60, 0.0, 0.0, T, H, 0.75, "wall_wood_h", layer="wall")
+    s.add_box("wall_east_door_above", 3.60, 2.05, 0.75, T, H - 2.05, 0.80, "wall_white", layer="wall")
+    s.add_box("wall_east_white", 3.60, 0.0, 1.55, T, H, 2.25, "wall_white", layer="wall")
+
+    # 衛浴外牆（東牆 x = 5.35、南牆 z = 2.05，灰色壁磚）
+    s.add_box("bath_wall_east", 5.35, 0.0, 0.0, T, H, 2.05 + T, "wall_tile_gray", layer="wall")
+    s.add_box("bath_wall_south", 3.60, 0.0, 2.05, 1.75 + T, H, T, "wall_tile_gray", layer="wall")
+
     # 南牆 (z = 3.80, 含套房出入口門洞 x: 2.35~3.25)
     s.add_box("wall_south_left", -T, 0.0, 3.80, 2.35 + T, H, T, "wall_white", layer="wall")
     s.add_box("wall_south_right", 3.25, 0.0, 3.80, 0.35 + T, H, T, "wall_white", layer="wall")
     s.add_box("wall_south_header", 2.35, 2.08, 3.80, 0.90, H - 2.08, T, "wall_white", layer="wall")
 
-    # 西牆 (x = 0, 分段：北段窗洞 z: 0.28~1.88, 窗台高 0.95, 窗頂 2.25; 南段衛浴拉門洞 z: 2.25~3.05, 高 2.05)
+    # 西牆 (x = 0, 北段窗洞 z: 0.28~1.88, 窗台高 0.95, 窗頂 2.25; 南段為完整白牆)
     s.add_box("wall_west_n_corner", -T, 0.0, 0.0, T, H, 0.28, "wall_white", layer="wall")
     s.add_box("wall_west_win_below", -T, 0.0, 0.28, T, 0.95, 1.60, "wall_white", layer="wall")
     s.add_box("wall_west_win_above", -T, 2.25, 0.28, T, H - 2.25, 1.60, "wall_white", layer="wall")
-    s.add_box("wall_west_mid", -T, 0.0, 1.88, T, H, 0.37, "wall_white", layer="wall")
-    s.add_box("wall_west_door_above", -T, 2.05, 2.25, T, H - 2.05, 0.80, "wall_white", layer="wall")
-    s.add_box("wall_west_s_corner", -T, 0.0, 3.05, T, H, 0.75, "wall_white", layer="wall")
-
-    # 衛浴三面牆（灰色壁磚）
-    # 衛浴北牆 (z = 1.75)
-    s.add_box("bath_wall_north", -1.75 - T, 0.0, 1.75 - T, 1.75 + T, H, T, "wall_tile_gray", layer="wall")
-    # 衛浴西牆 (x = -1.75, 含高窗 z: 1.95~2.65, y: 1.55~2.28)
-    s.add_box("bath_wall_west_below", -1.75 - T, 0.0, 1.75, T, 1.55, 0.95, "wall_tile_gray", layer="wall")
-    s.add_box("bath_wall_west_above", -1.75 - T, 2.28, 1.75, T, H - 2.28, 0.95, "wall_tile_gray", layer="wall")
-    s.add_box("bath_wall_west_south", -1.75 - T, 0.0, 2.70, T, H, 1.10, "wall_tile_gray", layer="wall")
-    # 衛浴南牆 (z = 3.80)
-    s.add_box("bath_wall_south", -1.75 - T, 0.0, 3.80, 1.75 + T, H, T, "wall_tile_gray", layer="wall")
+    s.add_box("wall_west_south", -T, 0.0, 1.88, T, H, 1.92, "wall_white", layer="wall")
 
     # ---------- 3. 天花板與嵌燈 ----------
     s.add_box("main_ceiling", 0.0, H, 0.0, 3.60, 0.08, 3.80, "ceiling_white", layer="ceiling")
@@ -563,9 +565,9 @@ def build_unit_a_studio() -> SceneBuilder:
     s.add_cylinder("main_light_2", 2.55, H - 0.02, 2.40, 0.08, 0.03, "led_light", layer="ceiling")
 
     # 衛浴原木企口板天花板 + 抽風扇 + 圓形嵌燈
-    s.add_box("bath_ceiling_wood", -1.75, BH, 1.75, 1.75, 0.06, 2.05, "ceiling_wood", layer="ceiling")
-    s.add_box("bath_exhaust_fan", -1.48, BH - 0.02, 2.10, 0.30, 0.03, 0.30, "white_appliance", layer="ceiling")
-    s.add_cylinder("bath_light", -0.88, BH - 0.02, 2.65, 0.08, 0.03, "led_light", layer="ceiling")
+    s.add_box("bath_ceiling_wood", 3.60, BH, 0.0, 1.75, 0.06, 2.05, "ceiling_wood", layer="ceiling")
+    s.add_box("bath_exhaust_fan", 4.05, BH - 0.02, 0.28, 0.30, 0.03, 0.30, "white_appliance", layer="ceiling")
+    s.add_cylinder("bath_light", 4.55, BH - 0.02, 1.02, 0.08, 0.03, "led_light", layer="ceiling")
 
     # ---------- 4. 門窗與防盜鐵窗 ----------
     # 主窗鋁框與玻璃 (西牆 z: 0.28~1.88, y: 0.95~2.25)
@@ -594,14 +596,14 @@ def build_unit_a_studio() -> SceneBuilder:
     s.add_box("curtain_gold_top", 0.03, 1.95, 0.26, 0.07, 0.32, 0.62, "curtain_gold", layer="furniture")
     s.add_box("curtain_gold_drape", 0.03, 1.12, 0.26, 0.09, 0.85, 0.36, "curtain_gold", layer="furniture")
 
-    # 衛浴淺灰木紋拉門 + 上方 PS4 Pro 盒
-    s.add_box("bath_sliding_door", 0.01, 0.01, 2.20, 0.04, 2.04, 0.86, "door_wood_light", layer="fixture")
-    s.add_box("bath_door_track", 0.0, 2.05, 2.15, 0.06, 0.05, 1.25, "door_wood_light", layer="fixture")
-    s.add_box("ps4_box", 0.01, 2.10, 2.22, 0.14, 0.16, 0.42, "ps4_box", layer="furniture")
+    # 衛浴淺灰木紋拉門（位於東牆流理台前方 z: 0.75~1.55）+ 上方 PS4 Pro 盒
+    s.add_box("bath_sliding_door", 3.55, 0.01, 1.38, 0.04, 2.04, 0.86, "door_wood_light", layer="fixture")
+    s.add_box("bath_door_track", 3.53, 2.05, 0.72, 0.06, 0.05, 1.55, "door_wood_light", layer="fixture")
+    s.add_box("ps4_box", 3.45, 2.10, 0.85, 0.14, 0.16, 0.42, "ps4_box", layer="furniture")
 
-    # 衛浴小氣窗
-    s.add_box("bath_win_frame", -1.80, 1.55, 1.95, 0.08, 0.73, 0.75, "window_frame", layer="window")
-    s.add_box("bath_win_glass", -1.78, 1.60, 2.00, 0.02, 0.63, 0.65, "glass_clear", layer="window")
+    # 衛浴小氣窗（北牆高處 x: 3.90~4.65, y: 1.55~2.28）
+    s.add_box("bath_win_frame", 3.90, 1.55, -0.08, 0.75, 0.73, 0.08, "window_frame", layer="window")
+    s.add_box("bath_win_glass", 3.95, 1.60, -0.04, 0.65, 0.63, 0.02, "glass_clear", layer="window")
 
     # 套房大門
     s.add_box("entry_door", 2.35, 0.0, 3.81, 0.90, 2.08, 0.05, "door_cream", layer="fixture")
@@ -659,42 +661,42 @@ def build_unit_a_studio() -> SceneBuilder:
     s.add_box("upper_cab_right", 2.81, 1.68, 0.0, 0.77, 0.56, 0.34, "cabinet_taupe", layer="fixture")
     s.add_box("range_hood", 2.85, 1.58, 0.0, 0.70, 0.10, 0.42, "steel", layer="fixture")
 
-    # ---------- 7. HERAN 冷氣室內機（東牆上方） ----------
-    s.add_box("ac_unit_body", 3.35, 2.22, 1.60, 0.24, 0.28, 0.86, "white_appliance", layer="fixture")
-    s.add_box("ac_led_display", 3.34, 2.34, 1.72, 0.015, 0.06, 0.06, "led_orange", layer="fixture")
+    # ---------- 7. HERAN 冷氣室內機（東牆南段上方，避開衛浴拉門） ----------
+    s.add_box("ac_unit_body", 3.35, 2.22, 2.35, 0.24, 0.28, 0.86, "white_appliance", layer="fixture")
+    s.add_box("ac_led_display", 3.34, 2.34, 2.47, 0.015, 0.06, 0.06, "led_orange", layer="fixture")
 
-    # ---------- 8. 衛浴設備（133896.jpg 實景還原） ----------
-    # 馬桶（面向南，背靠衛浴北牆 z = 1.75，位於中間 x = -0.95）
-    s.add_box("toilet_tank", -1.16, 0.38, 1.77, 0.42, 0.42, 0.20, "porcelain", layer="fixture")
-    s.add_cylinder("toilet_bowl", -0.95, 0.0, 2.12, 0.20, 0.40, "porcelain", layer="fixture")
-    s.add_box("toilet_lid_open", -1.12, 0.42, 1.97, 0.34, 0.40, 0.04, "porcelain", layer="fixture")
-    # 雙層毛巾架與毛巾（馬桶上方）
-    s.add_box("towel_rack_top", -1.24, 1.48, 1.77, 0.62, 0.025, 0.09, "chrome", layer="fixture")
-    s.add_box("towel_rack_bot", -1.24, 1.32, 1.77, 0.62, 0.025, 0.09, "chrome", layer="fixture")
-    s.add_box("towel_gray", -1.10, 1.12, 1.84, 0.20, 0.22, 0.02, "cloth_gray", layer="furniture")
-    s.add_box("towel_red", -0.78, 0.90, 1.78, 0.14, 0.24, 0.02, "cloth_red", layer="furniture")
+    # ---------- 8. 衛浴設備（位於右側 x: 3.60~5.35, z: 0.0~2.05，由拉門朝東看完美還原 133896.jpg） ----------
+    # 馬桶（面向西，背靠衛浴東牆 x = 5.35，位於中間 z = 1.00）
+    s.add_box("toilet_tank", 5.13, 0.38, 0.79, 0.20, 0.42, 0.42, "porcelain", layer="fixture")
+    s.add_cylinder("toilet_bowl", 4.96, 0.0, 1.00, 0.20, 0.40, "porcelain", layer="fixture")
+    s.add_box("toilet_lid_open", 5.09, 0.42, 0.83, 0.04, 0.40, 0.34, "porcelain", layer="fixture")
+    # 雙層毛巾架與毛巾（馬桶上方，東牆）
+    s.add_box("towel_rack_top", 5.24, 1.48, 0.69, 0.09, 0.025, 0.62, "chrome", layer="fixture")
+    s.add_box("towel_rack_bot", 5.24, 1.32, 0.69, 0.09, 0.025, 0.62, "chrome", layer="fixture")
+    s.add_box("towel_gray", 5.24, 1.12, 0.82, 0.02, 0.22, 0.20, "cloth_gray", layer="furniture")
+    s.add_box("towel_red", 5.31, 0.90, 1.12, 0.02, 0.24, 0.14, "cloth_red", layer="furniture")
 
-    # 直立式紫蓋洗衣機（靠北牆右側 x: -0.58~-0.04, z: 1.80~2.36）
-    s.add_box("washer_body", -0.58, 0.0, 1.80, 0.54, 0.88, 0.56, "white_appliance", layer="fixture")
-    s.add_box("washer_lid_purple", -0.54, 0.88, 1.84, 0.46, 0.22, 0.12, "purple_lid", layer="fixture")
+    # 直立式紫蓋洗衣機（靠東牆右側／東南角 x: 4.76~5.32, z: 1.46~2.00）
+    s.add_box("washer_body", 4.76, 0.0, 1.46, 0.56, 0.88, 0.54, "white_appliance", layer="fixture")
+    s.add_box("washer_lid_purple", 5.16, 0.88, 1.50, 0.12, 0.22, 0.46, "purple_lid", layer="fixture")
 
-    # 左側淋浴花灑滑桿 + 洗手台（靠西牆 x = -1.75）
-    s.add_cylinder("shower_rod", -1.68, 0.85, 2.95, 0.016, 1.05, "chrome", layer="fixture")
-    s.add_box("shower_mixer", -1.72, 0.82, 2.86, 0.10, 0.08, 0.18, "chrome", layer="fixture")
-    s.add_cylinder("bath_sink", -1.52, 0.72, 3.40, 0.22, 0.16, "porcelain", layer="fixture")
+    # 左側淋浴花灑滑桿 + 洗手台（靠北牆 z = 0.0，氣窗下方）
+    s.add_cylinder("shower_rod", 4.25, 0.85, 0.08, 0.016, 1.05, "chrome", layer="fixture")
+    s.add_box("shower_mixer", 4.16, 0.82, 0.04, 0.18, 0.08, 0.10, "chrome", layer="fixture")
+    s.add_cylinder("bath_sink", 3.92, 0.72, 0.26, 0.22, 0.16, "porcelain", layer="fixture")
 
     # ---------- 9. 空間標註與預設視角 ----------
     s.add_annotation("雙人床組", 1.20, 0.85, 1.20, "淺木紋床底＋置物床頭箱，緊鄰流理台")
-    s.add_annotation("單口電陶爐流理台", 2.82, 1.35, 0.35, "不鏽鋼檯面・烘碗機・抽油煙機・烤漆玻璃背板")
+    s.add_annotation("流理台與爐具區", 2.82, 1.35, 0.35, "不鏽鋼檯面・烘碗機・抽油煙機・與右側衛浴切齊")
     s.add_annotation("對外鋁窗與白鐵窗", -0.15, 1.65, 1.10, "外推防盜鐵窗曬衣區＋咖啡金色窗簾")
-    s.add_annotation("木天花板衛浴", -0.88, 1.35, 2.45, "原木企口天花板・淋浴區・馬桶・紫蓋洗衣機")
-    s.add_annotation("HERAN 分離式冷氣", 3.40, 2.35, 2.00, "東側牆面高處安裝")
+    s.add_annotation("木天花板衛浴（右側切齊）", 4.50, 1.35, 1.02, "原木企口天花板・淋浴區・馬桶・紫蓋洗衣機")
+    s.add_annotation("HERAN 分離式冷氣", 3.40, 2.35, 2.75, "東側牆面高處安裝")
 
-    s.add_camera("全景鳥瞰", [5.2, 4.8, 6.2], [1.1, 0.9, 1.9])
+    s.add_camera("全景鳥瞰", [6.8, 5.2, 6.6], [2.4, 0.9, 1.7])
     s.add_camera("床與流理台視角（照片還原）", [0.85, 1.45, 3.45], [2.15, 0.95, 0.35])
     s.add_camera("流理台近景", [2.65, 1.35, 1.75], [2.85, 1.15, 0.15])
-    s.add_camera("衛浴實景視角", [0.45, 1.45, 3.15], [-1.05, 1.10, 1.95])
-    s.add_camera("垂直平面俯視", [1.0, 8.8, 2.1], [1.0, 0.0, 2.0])
+    s.add_camera("衛浴實景視角（右側）", [3.15, 1.45, 1.12], [5.15, 1.05, 1.02])
+    s.add_camera("垂直平面俯視", [2.5, 9.2, 2.0], [2.5, 0.0, 1.9])
 
     return s
 
