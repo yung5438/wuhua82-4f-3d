@@ -128,8 +128,20 @@
       padding: 7px 6px; border-radius: 8px; transition: all 0.18s;
     }
     .dl-btn:hover { background: rgba(56, 189, 248, 0.28); color: #fff; }
+    .render-hero-btn {
+      width: 100%; margin-top: 6px;
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.24), rgba(56, 189, 248, 0.24));
+      border: 1px solid rgba(245, 158, 11, 0.55);
+      color: #fef3c7; font-size: 12.5px; font-weight: 700;
+      padding: 8px 10px; border-radius: 9px; cursor: pointer;
+      transition: all 0.2s; display: flex; align-items: center; justify-content: center; gap: 6px;
+    }
+    .render-hero-btn:hover {
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.38), rgba(56, 189, 248, 0.36));
+      color: #fff; transform: translateY(-1px);
+    }
 
-    /* Bottom Photo Strip & Hints */
+    /* Bottom Photo & Render Strip */
     .bottom-bar {
       position: fixed; bottom: 14px; left: 14px;
       display: flex; flex-direction: column; gap: 8px;
@@ -137,16 +149,33 @@
     }
     .photo-strip {
       display: flex; gap: 8px; overflow-x: auto; padding: 8px 10px;
-      max-width: 100%;
+      max-width: 100%; align-items: center;
     }
     .photo-strip.hidden { display: none; }
-    .photo-thumb {
-      width: 92px; height: 64px; object-fit: cover;
-      border-radius: 7px; border: 1px solid var(--border);
-      cursor: pointer; transition: transform 0.18s, border-color 0.18s;
-      flex-shrink: 0;
+    .thumb-wrap {
+      position: relative; flex-shrink: 0; cursor: pointer;
+      border-radius: 7px; overflow: hidden;
+      border: 1px solid var(--border);
+      transition: transform 0.18s, border-color 0.18s;
     }
-    .photo-thumb:hover { transform: scale(1.06); border-color: var(--accent); }
+    .thumb-wrap:hover { transform: scale(1.06); border-color: var(--accent); }
+    .thumb-wrap.is-render { border-color: rgba(245, 158, 11, 0.65); }
+    .thumb-wrap.is-render:hover { border-color: #fbbf24; }
+    .photo-thumb {
+      width: 96px; height: 64px; object-fit: cover; display: block;
+    }
+    .thumb-badge {
+      position: absolute; left: 4px; bottom: 4px;
+      background: rgba(15, 23, 42, 0.85); color: #f8fafc;
+      font-size: 9.5px; font-weight: 600; padding: 2px 5px; border-radius: 4px;
+      pointer-events: none;
+    }
+    .thumb-wrap.is-render .thumb-badge {
+      background: rgba(217, 119, 6, 0.92); color: #fffbeb;
+    }
+    .strip-divider {
+      width: 1px; height: 48px; background: var(--border); flex-shrink: 0; margin: 0 2px;
+    }
     .hint-pill {
       font-size: 11.5px; color: var(--muted);
       padding: 6px 12px; width: fit-content;
@@ -182,15 +211,46 @@
 
     /* Lightbox */
     #lightbox {
-      position: fixed; inset: 0; background: rgba(0,0,0,0.85);
-      display: none; align-items: center; justify-content: center;
-      z-index: 100; cursor: zoom-out; padding: 24px;
+      position: fixed; inset: 0; background: rgba(0,0,0,0.88);
+      display: none; flex-direction: column; align-items: center; justify-content: center;
+      z-index: 100; padding: 20px; gap: 12px;
     }
     #lightbox.open { display: flex; }
-    #lightbox img {
-      max-width: 92vw; max-height: 88vh; border-radius: 10px;
-      box-shadow: 0 20px 60px rgba(0,0,0,0.7);
+    .lb-stage {
+      position: relative; display: flex; align-items: center; justify-content: center;
+      max-width: 92vw; max-height: 78vh;
     }
+    #lightbox img {
+      max-width: 90vw; max-height: 76vh; border-radius: 10px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.75);
+      object-fit: contain;
+    }
+    .lb-nav {
+      position: fixed; top: 50%; transform: translateY(-50%);
+      background: rgba(20, 25, 35, 0.8); border: 1px solid var(--border);
+      color: #fff; width: 44px; height: 44px; border-radius: 50%;
+      font-size: 20px; cursor: pointer; display: flex; align-items: center; justify-content: center;
+      transition: background 0.18s;
+    }
+    .lb-nav:hover { background: rgba(56, 189, 248, 0.4); }
+    #lb-prev { left: 18px; }
+    #lb-next { right: 18px; }
+    .lb-bar {
+      display: flex; align-items: center; gap: 14px;
+      background: rgba(20, 25, 35, 0.9); border: 1px solid var(--border);
+      padding: 8px 16px; border-radius: 10px; font-size: 13px; color: var(--text);
+    }
+    .lb-bar a {
+      color: #7dd3fc; text-decoration: none; font-weight: 600;
+      border: 1px solid rgba(56, 189, 248, 0.4); padding: 4px 10px; border-radius: 6px;
+    }
+    .lb-bar a:hover { background: rgba(56, 189, 248, 0.25); color: #fff; }
+    .lb-close {
+      position: fixed; top: 16px; right: 20px;
+      background: rgba(20, 25, 35, 0.85); border: 1px solid var(--border);
+      color: #fff; padding: 6px 12px; border-radius: 8px; cursor: pointer; font-size: 13px;
+    }
+    .lb-close:hover { background: rgba(239, 68, 68, 0.55); }
     #loading-msg {
       position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
       background: var(--bg); color: var(--text); z-index: 50; font-size: 14px;
@@ -229,6 +289,9 @@
       <button class="toggle-btn on" id="btn-photos">實景照片：開</button>
     </div>
 
+    <div class="sec-title">3D 寫實渲染圖集</div>
+    <button class="render-hero-btn" id="btn-open-renders">✨ 瀏覽本空間 3D 渲染圖（2 張）</button>
+
     <div class="sec-title">下載標準 3D 模型檔</div>
     <div class="dl-row">
       <a class="dl-btn" id="dl-glb" download>⬇ 下載 .GLB</a>
@@ -240,12 +303,21 @@
   <div class="bottom-bar">
     <div class="card photo-strip" id="photo-strip"></div>
     <div class="card hint-pill">
-      🖱️ 左鍵拖曳旋轉 ｜ 右鍵拖曳平移 ｜ 滾輪縮放 ｜ 格線每格 = 0.60m（對應現場拋光磚）
+      🖱️ 左鍵拖曳旋轉 ｜ 右鍵拖曳平移 ｜ 滾輪縮放 ｜ 點擊下方縮圖可放大 3D 渲染圖與實景照片
     </div>
   </div>
 
-  <!-- Photo Lightbox -->
-  <div id="lightbox"><img id="lightbox-img" src="" alt="實景照片" /></div>
+  <!-- Photo & Render Lightbox -->
+  <div id="lightbox">
+    <button class="lb-close" id="lb-close">✕ 關閉</button>
+    <button class="lb-nav" id="lb-prev" title="上一張">‹</button>
+    <div class="lb-stage"><img id="lightbox-img" src="" alt="預覽圖" /></div>
+    <button class="lb-nav" id="lb-next" title="下一張">›</button>
+    <div class="lb-bar">
+      <span id="lb-caption"></span>
+      <a id="lb-dl" href="#" download>⬇ 下載高畫質原圖</a>
+    </div>
+  </div>
 
   <!-- Inline Scene Data -->
   <script src="./scene_data.js"></script>
@@ -265,22 +337,52 @@
     import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 
     const DATA = window.WUHUA_3D_DATA;
-    const PHOTO_MAP = {
+    const RENDER_MAP = {
       unit_a_studio: [
-        "./photos/IMG20201101164416.jpg",
-        "./photos/133898.jpg",
-        "./photos/133896.jpg",
-        "./photos/133897.jpg",
-        "./photos/IMG20201101164626.jpg"
+        { src: "./renders/unit_a_isometric_render.jpg", badge: "3D 剖面渲染", title: "獨立套房 A｜3D 等角剖面鳥瞰渲染圖（右側切齊衛浴）" },
+        { src: "./renders/unit_a_interior_render.jpg", badge: "3D 室內渲染", title: "獨立套房 A｜室內寫實透視渲染圖" }
       ],
       unit_b_apartment: [
-        "./photos/544084.jpg",
-        "./photos/544085.jpg",
-        "./photos/544086.jpg",
-        "./photos/544087.jpg",
-        "./photos/544088.jpg"
+        { src: "./renders/unit_b_isometric_render.jpg", badge: "3D 剖面渲染", title: "一廳二房戶型 B｜3D 等角剖面鳥瞰渲染圖" },
+        { src: "./renders/unit_b_interior_render.jpg", badge: "3D 室內渲染", title: "一廳二房戶型 B｜客廳廚房與陽台寫實透視渲染圖" }
       ]
     };
+
+    const PHOTO_MAP = {
+      unit_a_studio: [
+        { src: "./photos/IMG20201101164416.jpg", badge: "實景", title: "獨立套房 A｜實景全景（床與流理台）" },
+        { src: "./photos/133898.jpg", badge: "實景", title: "獨立套房 A｜實景流理台" },
+        { src: "./photos/133896.jpg", badge: "實景", title: "獨立套房 A｜實景衛浴" },
+        { src: "./photos/133897.jpg", badge: "實景", title: "獨立套房 A｜實景對外窗與白鐵窗" },
+        { src: "./photos/IMG20201101164626.jpg", badge: "實景", title: "獨立套房 A｜實景 HERAN 冷氣" }
+      ],
+      unit_b_apartment: [
+        { src: "./photos/544084.jpg", badge: "實景", title: "戶型 B｜實景走廊望系統衣櫃" },
+        { src: "./photos/544085.jpg", badge: "實景", title: "戶型 B｜實景玄關大門與木紋牆" },
+        { src: "./photos/544086.jpg", badge: "實景", title: "戶型 B｜實景廚房客廳與陽台" },
+        { src: "./photos/544087.jpg", badge: "實景", title: "戶型 B｜實景次臥空房" },
+        { src: "./photos/544088.jpg", badge: "實景", title: "戶型 B｜實景主臥衣櫃與書桌" }
+      ]
+    };
+
+    // Lightbox gallery state
+    let galleryItems = [];
+    let galleryIndex = 0;
+
+    function openGallery(items, idx) {
+      galleryItems = items;
+      galleryIndex = idx;
+      renderLightbox();
+      document.getElementById("lightbox").classList.add("open");
+    }
+
+    function renderLightbox() {
+      if (!galleryItems.length) return;
+      const item = galleryItems[galleryIndex];
+      document.getElementById("lightbox-img").src = item.src;
+      document.getElementById("lb-caption").textContent = `${item.title} (${galleryIndex + 1} / ${galleryItems.length})`;
+      document.getElementById("lb-dl").href = item.src;
+    }
 
     // Renderer
     const wrap = document.getElementById("canvas-wrap");
@@ -493,19 +595,35 @@
         return { vec: new THREE.Vector3(...a.pos), el };
       });
 
-      // Photo strip
+      // Render & Photo strip
       const strip = document.getElementById("photo-strip");
       strip.innerHTML = "";
-      (PHOTO_MAP[unitId] || []).forEach(src => {
-        const img = document.createElement("img");
-        img.src = src;
-        img.className = "photo-thumb";
-        img.title = "點擊放大實景照片";
-        img.onclick = () => {
-          document.getElementById("lightbox-img").src = src;
-          document.getElementById("lightbox").classList.add("open");
-        };
-        strip.appendChild(img);
+      const renders = RENDER_MAP[unitId] || [];
+      const photos = PHOTO_MAP[unitId] || [];
+      const combined = [...renders, ...photos];
+
+      renders.forEach((item, idx) => {
+        const w = document.createElement("div");
+        w.className = "thumb-wrap is-render";
+        w.title = item.title;
+        w.innerHTML = `<img src="${item.src}" class="photo-thumb" alt="${item.title}" /><span class="thumb-badge">✨ ${item.badge}</span>`;
+        w.onclick = () => openGallery(combined, idx);
+        strip.appendChild(w);
+      });
+
+      if (renders.length && photos.length) {
+        const div = document.createElement("div");
+        div.className = "strip-divider";
+        strip.appendChild(div);
+      }
+
+      photos.forEach((item, idx) => {
+        const w = document.createElement("div");
+        w.className = "thumb-wrap";
+        w.title = item.title;
+        w.innerHTML = `<img src="${item.src}" class="photo-thumb" alt="${item.title}" /><span class="thumb-badge">${item.badge}</span>`;
+        w.onclick = () => openGallery(combined, renders.length + idx);
+        strip.appendChild(w);
       });
     }
 
@@ -571,9 +689,42 @@
       e.target.classList.toggle("on", !hidden);
     };
 
-    document.getElementById("lightbox").onclick = () => {
+    document.getElementById("btn-open-renders").onclick = () => {
+      const renders = RENDER_MAP[currentUnitId] || [];
+      const photos = PHOTO_MAP[currentUnitId] || [];
+      openGallery([...renders, ...photos], 0);
+    };
+
+    document.getElementById("lb-close").onclick = () => {
       document.getElementById("lightbox").classList.remove("open");
     };
+    document.getElementById("lb-prev").onclick = (e) => {
+      e.stopPropagation();
+      galleryIndex = (galleryIndex - 1 + galleryItems.length) % galleryItems.length;
+      renderLightbox();
+    };
+    document.getElementById("lb-next").onclick = (e) => {
+      e.stopPropagation();
+      galleryIndex = (galleryIndex + 1) % galleryItems.length;
+      renderLightbox();
+    };
+    document.getElementById("lightbox").onclick = (e) => {
+      if (e.target.id === "lightbox") {
+        document.getElementById("lightbox").classList.remove("open");
+      }
+    };
+    window.addEventListener("keydown", (e) => {
+      if (!document.getElementById("lightbox").classList.contains("open")) return;
+      if (e.key === "Escape") document.getElementById("lightbox").classList.remove("open");
+      if (e.key === "ArrowLeft") {
+        galleryIndex = (galleryIndex - 1 + galleryItems.length) % galleryItems.length;
+        renderLightbox();
+      }
+      if (e.key === "ArrowRight") {
+        galleryIndex = (galleryIndex + 1) % galleryItems.length;
+        renderLightbox();
+      }
+    });
 
     window.addEventListener("resize", () => {
       camera.aspect = window.innerWidth / window.innerHeight;
